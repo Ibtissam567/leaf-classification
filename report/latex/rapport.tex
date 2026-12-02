@@ -1,0 +1,1364 @@
+%==============================================================================
+%  Classification de feuilles d'arbres par réseaux de neurones convolutifs
+%  Compte rendu de projet — Ibtissam EDDADSI
+%  Compilation : xelatex rapport.tex   (deux passes pour la table des matières)
+%==============================================================================
+\documentclass[11pt,a4paper]{article}
+
+%------------------------------------------------------------------ Polices ---
+\usepackage{mathpazo}
+\usepackage[no-math]{fontspec}
+\setmainfont{TeX Gyre Pagella}
+\setsansfont{Fira Sans}[BoldFont={Fira Sans SemiBold}]
+\setmonofont{DejaVu Sans Mono}[Scale=0.80]
+\newfontfamily\lightsans{Fira Sans Light}
+\newfontfamily\boldsans{Fira Sans Bold}
+\newfontfamily\titlesans{Fira Sans Bold}[WordSpace=1.8]
+
+\usepackage{polyglossia}
+\setdefaultlanguage{french}
+
+%------------------------------------------------------------------ Mise en page
+\usepackage[a4paper,top=2.4cm,bottom=2.4cm,left=2.3cm,right=2.3cm,headheight=15pt]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric,shadows.blur,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\usepackage{booktabs,tabularx,colortbl,array,multirow}
+\usepackage{caption,subcaption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{forest}
+\useforestlibrary{edges}
+\usepackage{etoolbox}
+\usepackage[locale=FR]{siunitx}
+\usepackage{hyperref}
+
+% L'espacement automatique de la ponctuation française gêne TikZ/pgfplots
+\AtBeginEnvironment{tikzpicture}{\XeTeXinterchartokenstate=0\relax}
+\AtBeginEnvironment{forest}{\XeTeXinterchartokenstate=0\relax}
+
+%------------------------------------------------------------------ Couleurs ---
+\definecolor{leafdark}{HTML}{16402A}
+\definecolor{leaf}{HTML}{2E7D4F}
+\definecolor{leafmid}{HTML}{4CA36B}
+\definecolor{leaflight}{HTML}{A8D5BA}
+\definecolor{mint}{HTML}{EEF7F1}
+\definecolor{amber}{HTML}{E0A526}
+\definecolor{amberlight}{HTML}{FDF4E1}
+\definecolor{teal}{HTML}{1F7A80}
+\definecolor{teallight}{HTML}{E6F3F4}
+\definecolor{coral}{HTML}{D1543F}
+\definecolor{slate}{HTML}{34433C}
+\definecolor{codebg}{HTML}{F7F9F8}
+\definecolor{convc}{HTML}{3F8F5E}
+\definecolor{poolc}{HTML}{E0A526}
+\definecolor{densec}{HTML}{1F7A80}
+\definecolor{dropc}{HTML}{D1543F}
+\definecolor{plum}{HTML}{6C4E8F}
+
+\hypersetup{colorlinks=true,linkcolor=leaf,urlcolor=teal,citecolor=leaf,
+  pdftitle={Classification de feuilles d'arbres par CNN},
+  pdfauthor={Ibtissam EDDADSI}}
+
+\pgfkeys{/pgf/number format/.cd,use comma,1000 sep={\,},assume math mode=true}
+
+%------------------------------------------------------------------ Titres -----
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{leafdark}}
+  {\tikz[baseline=(n.base)]\node[fill=leaf,text=white,rounded corners=3pt,
+     inner sep=4pt,minimum width=1.9em](n){\thesection};}
+  {0.6em}{}[{\color{leaflight}\titlerule[1.2pt]}]
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{leaf}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}
+  {\sffamily\normalsize\bfseries\color{teal}}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus .5ex}{1.4ex}
+\titlespacing*{\subsection}{0pt}{2ex plus .5ex}{1ex}
+
+%------------------------------------------------------------------ En-têtes ---
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.6pt}
+\fancyhead[L]{\sffamily\small\color{leaf}Classification de feuilles d'arbres par CNN}
+\fancyhead[R]{\sffamily\small\color{slate}Ibtissam EDDADSI}
+\fancyfoot[L]{\sffamily\footnotesize\color{slate!70}ENSEM · ISN — Systèmes Autonomes}
+\fancyfoot[R]{\sffamily\small\tikz\node[fill=leaf,text=white,rounded corners=2pt,inner sep=3pt]{\thepage};}
+\fancyhead[C]{}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[R]{\sffamily\small\tikz\node[fill=leaf,text=white,rounded corners=2pt,inner sep=3pt]{\thepage};}}
+\renewcommand{\headrule}{{\color{leaflight}\hrule height 0.6pt width\headwidth\vskip-0.6pt}}
+
+%------------------------------------------------------------------ Légendes ---
+\captionsetup{font={small,sf},labelfont={bf,color=leaf},labelsep=period,margin=0.5cm}
+\captionsetup[sub]{font={footnotesize,sf},labelfont={bf,color=teal}}
+
+\setlist[itemize]{label={\color{leaf}\small$\blacktriangleright$},leftmargin=1.4em,itemsep=2pt}
+\setlist[enumerate]{label={\color{leaf}\sffamily\bfseries\arabic*.},leftmargin=1.6em,itemsep=2pt}
+
+%------------------------------------------------------------------ Encadrés ----
+\newtcolorbox{objectif}[1][Objectif]{enhanced,breakable,colback=amberlight,colframe=amber,
+  boxrule=0pt,leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\sffamily\bfseries,coltitle=amber!60!black,
+  title={#1},attach title to upper,after title={\quad}}
+\newtcolorbox{retenir}[1][À retenir]{enhanced,breakable,colback=mint,colframe=leaf,
+  boxrule=0pt,leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\sffamily\bfseries,coltitle=leaf,
+  title={#1},attach title to upper,after title={\quad}}
+\newtcolorbox{analyse}[1][Analyse]{enhanced,colback=teallight,colframe=teal,
+  boxrule=0pt,leftrule=4pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,
+  fonttitle=\sffamily\bfseries,coltitle=teal,
+  title={#1},attach title to upper,after title={\quad}}
+
+%------------------------------------------------------------------ Code -------
+\lstdefinestyle{py}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{slate},
+  keywordstyle=\color{teal}\bfseries,
+  commentstyle=\color{leafmid}\itshape,
+  stringstyle=\color{coral},
+  numberstyle=\tiny\color{slate!50}\sffamily,
+  numbers=left,numbersep=8pt,
+  showstringspaces=false,
+  columns=fullflexible,keepspaces=true,
+  breaklines=true,
+  morekeywords={as,with,None,True,False},
+  emph={keras,layers,np,plt,time},emphstyle=\color{plum},
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {É}{{\'E}}1 {ç}{{\c c}}1
+}
+\newtcblisting{pycode}[1]{enhanced,listing only,breakable,
+  colback=codebg,colframe=leaf!70,boxrule=0.6pt,arc=3pt,
+  left=14pt,right=4pt,top=2pt,bottom=2pt,
+  title={\sffamily\small\bfseries #1},coltitle=white,
+  colbacktitle=leaf,
+  listing options={style=py}}
+
+%------------------------------------------------------------------ Macros -----
+\newcommand{\hd}[1]{\leavevmode\color{white}\bfseries #1}
+\newcommand{\acc}[1]{\textbf{\color{leaf}#1}}
+\newcommand{\kw}[1]{\texttt{\color{teal}#1}}
+
+% Feuille stylisée : \leafshape{position}{rotation}{échelle}{style de remplissage}
+\newcommand{\leafshape}[4]{%
+  \begin{scope}[shift={#1},rotate=#2,scale=#3]
+    \fill[#4] (0,0) .. controls (0.62,0.35) and (0.72,1.35) .. (0,2.15)
+                    .. controls (-0.72,1.35) and (-0.62,0.35) .. (0,0) -- cycle;
+    \draw[white,opacity=.55,line width=.5pt] (0,-0.35) -- (0,1.95);
+    \foreach \y in {0.45,0.85,1.25}{%
+      \draw[white,opacity=.45,line width=.35pt] (0,\y) -- (0.33,\y+0.32);
+      \draw[white,opacity=.45,line width=.35pt] (0,\y) -- (-0.33,\y+0.32);}
+  \end{scope}}
+
+% Carte de caractéristiques en pseudo-3D
+% \fmap{x gauche}{hauteur}{largeur}{couleur}
+\newcommand{\fmap}[4]{%
+  \pgfmathsetmacro{\hh}{#2/2}%
+  \pgfmathsetmacro{\dx}{0.24*#2}%
+  \pgfmathsetmacro{\dy}{0.17*#2}%
+  \fill[#4!45] (#1,\hh) -- ++(\dx,\dy) -- ++(#3,0) -- ++(-\dx,-\dy) -- cycle;
+  \fill[#4!85!black] (#1+#3,-\hh) -- ++(\dx,\dy) -- ++(0,#2) -- ++(-\dx,-\dy) -- cycle;
+  \fill[#4!75] (#1,-\hh) rectangle ++(#3,#2);
+  \draw[white,line width=.4pt] (#1,-\hh) rectangle ++(#3,#2);
+  \draw[white,line width=.4pt] (#1,\hh) -- ++(\dx,\dy) -- ++(#3,0) -- ++(0,-#2) -- ++(-\dx,-\dy);
+  \draw[white,line width=.4pt] (#1+#3,\hh) -- ++(\dx,\dy);
+}
+% Vecteur dense : \dvec{x}{hauteur}{couleur}{nombre de neurones dessinés}{barré ?}
+\newcommand{\dvec}[5]{%
+  \pgfmathsetmacro{\hh}{#2/2}%
+  \fill[#3!12,draw=#3,line width=.6pt,rounded corners=3pt] (#1,-\hh) rectangle ++(0.42,#2);
+  \pgfmathsetmacro{\step}{#2/(#4+1)}%
+  \foreach \i in {1,...,#4}{%
+    \pgfmathsetmacro{\yy}{-\hh+\i*\step}%
+    \fill[#3] (#1+0.21,\yy) circle (0.085);
+    \ifnum#5=1 \pgfmathparse{mod(\i,3)==0?1:0}\ifnum\pgfmathresult=1
+       \fill[white] (#1+0.21,\yy) circle (0.07);
+       \draw[#3,line width=.5pt] (#1+0.15,\yy-0.06) -- (#1+0.27,\yy+0.06);
+       \draw[#3,line width=.5pt] (#1+0.15,\yy+0.06) -- (#1+0.27,\yy-0.06);\fi\fi}
+}
+% Image d'entrée RGB
+\newcommand{\inputimg}[1]{%
+  \fill[coral!70] (#1+0.30,-1.45) rectangle ++(2.3,2.3);
+  \fill[leafmid!80] (#1+0.15,-1.55) rectangle ++(2.3,2.3);
+  \fill[teal!60] (#1,-1.65) rectangle ++(2.3,2.3);
+  \fill[white] (#1+0.05,-1.6) rectangle ++(2.2,2.2);
+  \leafshape{(#1+1.15,-1.35)}{-18}{0.78}{leaf}
+}
+
+% Légende commune des schémas d'architecture
+\newcommand{\archlegend}{%
+  \par\smallskip\centering\sffamily\scriptsize
+  \tikz\fill[convc!75](0,0)rectangle(.3,.2); Convolution 2×2 + ReLU\quad
+  \tikz\fill[poolc!75](0,0)rectangle(.3,.2); Max-pooling 2×2\quad
+  \tikz\fill[plum!60](0,0)rectangle(.3,.2); Flatten\quad
+  \tikz\fill[densec](0.1,0.1)circle(.08); Dense\quad
+  \tikz{\fill[dropc](0.1,0.1)circle(.08);\fill[white](0.1,0.1)circle(.065);} Dropout\par}
+
+% Pas de motifs de césure français sur cette installation : on autorise
+% un peu plus d'élasticité pour garder un texte justifié sans débordement.
+\tolerance=2000
+\emergencystretch=3em
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+\renewcommand{\arraystretch}{1.25}
+
+%==============================================================================
+\begin{document}
+%==============================================================================
+
+%------------------------------------------------------------------ Couverture -
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  % bandeau supérieur
+  \shade[top color=leafdark,bottom color=leaf]
+     (current page.north west) rectangle ([yshift=-16.2cm]current page.north east);
+  % motif « carte de caractéristiques »
+  \begin{scope}[shift={([xshift=1.6cm,yshift=-1.4cm]current page.north west)}]
+    \foreach \i in {0,...,13}{\foreach \j in {0,...,3}{%
+       \pgfmathsetmacro{\o}{0.05+0.13*rnd}
+       \fill[white,opacity=\o] (\i*0.42,-\j*0.42) rectangle ++(0.34,-0.34);}}
+  \end{scope}
+  % feuilles décoratives
+  \leafshape{([xshift=-3.2cm,yshift=-9.6cm]current page.north east)}{28}{2.6}{leafmid,opacity=.35}
+  \leafshape{([xshift=-1.2cm,yshift=-6.8cm]current page.north east)}{-35}{1.8}{leaflight,opacity=.28}
+  \leafshape{([xshift=-5.6cm,yshift=-13.6cm]current page.north east)}{62}{1.5}{leaflight,opacity=.22}
+  \leafshape{([xshift=-1.6cm,yshift=-15.2cm]current page.north east)}{-80}{1.2}{amber,opacity=.45}
+  % filet ambre
+  \fill[amber] ([yshift=-16.2cm]current page.north west) rectangle ([yshift=-16.45cm]current page.north east);
+
+  % titre
+  \node[anchor=north west,text width=12.8cm,text=white,align=left]
+    at ([xshift=2.2cm,yshift=-4.4cm]current page.north west) {%
+      {\sffamily\small\color{leaflight}\addfontfeature{LetterSpace=12}MÉTHODES D'APPRENTISSAGE · PROJET}\\[14pt]
+      {\titlesans\fontsize{34}{38}\selectfont Classification\\[2pt] de\hspace{0.3em}feuilles\hspace{0.3em}d’arbres}\\[14pt]
+      {\lightsans\LARGE par réseaux de neurones convolutifs}\\[16pt]
+      {\color{amber}\rule{3.2cm}{2.5pt}}\\[12pt]
+      {\sffamily\large Compte rendu de projet}};
+
+  % chiffres clés
+  \begin{scope}[shift={([xshift=2.2cm,yshift=-18.3cm]current page.north west)}]
+    \foreach \x/\vbig/\vlab/\col in {0/{96,8\,\%}/{Précision test · 4 classes}/leaf,
+                                     5.6/{91,5\,\%}/{Précision test · 32 classes}/teal,
+                                     11.2/{>\,75\,\%}/{Objectif fixé}/amber}{%
+      \node[anchor=north west,draw=\col,line width=1pt,rounded corners=4pt,
+            minimum width=5cm,minimum height=2.1cm,fill=white] at (\x,0) {};
+      \fill[\col] (\x,0) ++(0,-0.08) rectangle ++(0.14,-1.94);
+      \node[anchor=north west,text=\col] at (\x+0.4,-0.25) {\boldsans\fontsize{24}{26}\selectfont\vbig};
+      \node[anchor=north west,text=slate] at (\x+0.4,-1.3) {\sffamily\small\vlab};}
+  \end{scope}
+
+  % auteur
+  \node[anchor=north west,text width=15cm,align=left] at ([xshift=2.2cm,yshift=-21.6cm]current page.north west) {%
+     {\sffamily\small\color{leaf}\addfontfeature{LetterSpace=8}RÉALISÉ PAR}\\[6pt]
+     {\boldsans\huge\color{leafdark}Ibtissam EDDADSI}\\[14pt]
+     {\sffamily\normalsize\color{slate}École Nationale Supérieure d'Électricité et de Mécanique — ENSEM, Nancy}\\[3pt]
+     {\sffamily\normalsize\color{slate}Ingénierie des Systèmes Numériques · parcours Systèmes Autonomes}\\[3pt]
+     {\sffamily\normalsize\color{slate}2\textsuperscript{e} année (FISE) · Année universitaire 2025–2026}};
+  \node[anchor=south east,text=slate!70] at ([xshift=-2cm,yshift=1.6cm]current page.south east)
+     {\sffamily\small Avril 2026};
+  \fill[leaf] (current page.south west) rectangle ([yshift=0.5cm]current page.south east);
+\end{tikzpicture}
+\end{titlepage}
+
+%------------------------------------------------------------------ Résumé -----
+\setcounter{page}{2}
+\section*{\color{leafdark}Résumé}
+\addcontentsline{toc}{section}{Résumé}
+
+Ce projet porte sur la conception et l'évaluation de \textbf{réseaux de neurones convolutifs (CNN)}
+capables de reconnaître l'espèce d'un arbre à partir de la photo d'une de ses feuilles.
+Deux bases d'images ont été traitées : une première base de \textbf{4 classes} (620 images), puis une
+base plus riche de \textbf{32 classes} (4\,955 images). Les images sont redimensionnées en
+175×175 pixels, normalisées puis réparties en ensembles d'entraînement, de validation et de test.
+
+Une démarche \emph{incrémentale} a été suivie : partir d'une architecture minimale, diagnostiquer
+ses limites à l'aide des courbes d'apprentissage, puis l'enrichir (couches convolutives
+supplémentaires, filtres plus nombreux, couche dense intermédiaire et \emph{dropout}).
+
+\begin{center}
+\begin{tikzpicture}
+  \foreach \x/\v/\l/\c in {0/{620}/images · 4 classes/leaf,
+                           4.15/{4\,955}/images · 32 classes/leafmid,
+                           8.3/{96,8\,\%}/précision · 4 classes/teal,
+                           12.45/{91,5\,\%}/précision · 32 classes/amber}{%
+    \node[fill=\c!10,draw=\c,rounded corners=4pt,minimum width=3.85cm,minimum height=1.9cm,line width=.8pt] (b) at (\x,0) {};
+    \node[text=\c!80!black] at (\x,0.22) {\boldsans\fontsize{20}{22}\selectfont\v};
+    \node[text=slate] at (\x,-0.5) {\sffamily\footnotesize\l};}
+\end{tikzpicture}
+\end{center}
+
+Pour 4 classes, un CNN à une seule couche convolutive atteint déjà \acc{96,8\,\%} de précision
+sur le jeu de test. Pour 32 classes, l'architecture finale à quatre blocs convolutifs
+atteint \acc{91,5\,\%}, soit bien au-delà de l'objectif de 75\,\%, avec un surapprentissage
+fortement réduit par rapport aux premières architectures.
+
+\vspace{4pt}
+\begin{tcolorbox}[enhanced,colback=white,colframe=leaflight,boxrule=.8pt,arc=3pt,
+   left=10pt,right=10pt,top=8pt,bottom=8pt]
+\sffamily\small
+\textbf{\color{leaf}Mots-clés :} apprentissage profond · réseau de neurones convolutif · classification d'images ·
+Keras/TensorFlow · surapprentissage · dropout\\[3pt]
+\textbf{\color{leaf}Outils :} Python 3 · TensorFlow/Keras · NumPy · Matplotlib
+\end{tcolorbox}
+
+\vspace{6pt}
+{\hypersetup{linkcolor=slate}
+\renewcommand{\contentsname}{\color{leafdark}Sommaire}
+\setcounter{tocdepth}{1}
+\tableofcontents}
+
+\newpage
+%==============================================================================
+\section{Introduction et objectifs}
+%==============================================================================
+
+La reconnaissance automatique d'espèces végétales est un problème classique de vision par
+ordinateur : deux feuilles de la même espèce peuvent différer par leur taille, leur orientation
+ou leur éclairage, alors que deux espèces distinctes peuvent avoir des formes très proches.
+Les réseaux de neurones convolutifs sont particulièrement adaptés à cette tâche car ils
+apprennent eux-mêmes les caractéristiques visuelles pertinentes (contours, nervures,
+texture, silhouette) directement à partir des pixels.
+
+\begin{objectif}
+Proposer une architecture de CNN permettant de classer des images de feuilles d'arbres avec une
+\textbf{précision supérieure à 75\,\%} sur des données jamais vues, d'abord sur 4 classes puis sur
+32 classes. Le travail s'appuie sur le dernier TD du module consacré aux réseaux de neurones convolutifs.
+\end{objectif}
+
+La démarche suivie est résumée sur la figure~\ref{fig:demarche} : préparation des données,
+entraînement d'un modèle simple, analyse des courbes, puis amélioration itérative
+de l'architecture jusqu'à obtenir un modèle à la fois précis et bien généralisant.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  step/.style={draw=#1,fill=#1!10,line width=.9pt,rounded corners=5pt,
+     minimum width=2.65cm,minimum height=1.35cm,align=center,font=\sffamily\footnotesize,text=slate},
+  num/.style={circle,fill=#1,text=white,font=\sffamily\bfseries\scriptsize,inner sep=1.5pt,minimum size=13pt},
+  arr/.style={-{Stealth[length=7pt]},line width=1.1pt,color=leaf!70}]
+  \node[step=leaf]    (a) {Préparation\\des données};
+  \node[step=leafmid,right=0.55cm of a] (b) {Modèle\\simple};
+  \node[step=teal,right=0.55cm of b]    (c) {Entraînement\\(20 époques)};
+  \node[step=amber,right=0.55cm of c]   (d) {Analyse des\\courbes};
+  \node[step=coral,right=0.55cm of d]   (e) {Évaluation\\sur le test};
+  \foreach \n/\c/\k in {a/leaf/1,b/leafmid/2,c/teal/3,d/amber/4,e/coral/5}
+     \node[num=\c] at (\n.north west) {\k};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+  \draw[arr,dashed,color=amber] (d.south) -- ++(0,-0.55) -| node[pos=0.25,below,font=\sffamily\scriptsize,text=amber!70!black]
+     {surapprentissage ou précision insuffisante : on enrichit l'architecture} (b.south);
+\end{tikzpicture}
+\caption{Démarche itérative suivie pendant le projet.}
+\label{fig:demarche}
+\end{figure}
+
+%==============================================================================
+\section{Préparation des données}
+%==============================================================================
+
+\subsection{Structure des bases d'images}
+
+Dans les deux bases, les images sont rangées dans un dossier par classe : \textbf{le nom du dossier
+constitue l'étiquette} de l'image. Cette organisation est directement exploitée par Keras pour
+associer automatiquement chaque image à sa classe (figure~\ref{fig:arbo}).
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[c]{0.43\textwidth}
+\centering
+\begin{forest}
+  for tree={font=\sffamily\small,grow'=0,folder,draw=none,
+     edge={leaf!70,line width=.8pt},s sep=1pt,inner sep=2.5pt,text=slate},
+  where level=0{font=\sffamily\small\bfseries,text=leafdark}{},
+  where level=1{fill=mint,rounded corners=2pt}{}
+  [Leaf/
+    [bitter orange/ [{img\_001.jpg …},text=slate!60,font=\ttfamily\scriptsize]]
+    [rose/]
+    [sweet potato/]
+    [vieux garcon/]
+  ]
+\end{forest}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.53\textwidth}
+\centering
+\begin{tikzpicture}
+\begin{axis}[xbar,width=7.4cm,height=4.4cm,
+   bar width=11pt,xmin=0,xmax=200,
+   symbolic y coords={vieux garcon,sweet potato,rose,bitter orange},
+   ytick=data,y tick label style={font=\sffamily\footnotesize,text=slate},
+   x tick label style={font=\sffamily\scriptsize,text=slate!70},
+   axis line style={draw=none},tick style={draw=none},
+   xmajorgrids,grid style={dashed,leaflight},
+   nodes near coords,nodes near coords style={font=\sffamily\scriptsize\bfseries,text=leafdark},
+   xlabel={\sffamily\scriptsize Nombre d'images},enlarge y limits=0.2]
+  \addplot[fill=leafmid,draw=none] coordinates
+     {(160,bitter orange) (148,rose) (152,sweet potato) (160,vieux garcon)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{Arborescence de la base à 4 classes (gauche) et répartition des images par classe (droite).}
+\label{fig:arbo}
+\end{figure}
+
+\paragraph{Base à 4 classes.}
+Le dossier \kw{Leaf} contient 4 classes et \textbf{620 images} au total, toutes en
+175×175 pixels. La base est quasiment équilibrée (entre 148 et 160 images par classe),
+ce qui évite qu'une classe soit favorisée lors de l'apprentissage.
+
+\begin{table}[H]
+\centering\sffamily\small
+\begin{tabular}{>{\raggedright}p{4.2cm}>{\centering\arraybackslash}p{3.2cm}>{\centering\arraybackslash}p{3cm}}
+\rowcolor{leafdark}\color{white}\bfseries Classe & \color{white}\bfseries Nombre d'images & \color{white}\bfseries Proportion\\
+bitter orange   & 160 & 25,8\,\% \\
+\rowcolor{mint} rose & 148 & 23,9\,\% \\
+sweet potato    & 152 & 24,5\,\% \\
+\rowcolor{mint} vieux garcon & 160 & 25,8\,\% \\
+\specialrule{.8pt}{0pt}{0pt}
+\bfseries Total & \bfseries 620 & \bfseries 100\,\% \\
+\end{tabular}
+\caption{Composition de la base à 4 classes.}
+\label{tab:4classes}
+\end{table}
+
+\paragraph{Base à 32 classes.}
+La seconde base (dossier \kw{Imagors}) regroupe \textbf{32 espèces} pour un total de
+\textbf{4\,955 images} de 175×175 pixels, soit environ huit fois plus que la première.
+Chaque dossier de classe contient des images \emph{originales} et \emph{recadrées},
+chacune déclinée selon \textbf{quatre orientations} : 0°, 90°, 180° et 270°
+(figure~\ref{fig:rotations}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+  \foreach \a/\x in {0/0,90/3.1,180/6.2,270/9.3}{%
+    \fill[mint,rounded corners=4pt] (\x-1.2,-1.2) rectangle (\x+1.2,1.2);
+    \draw[leaflight,rounded corners=4pt,line width=.8pt] (\x-1.2,-1.2) rectangle (\x+1.2,1.2);
+    \begin{scope}[shift={(\x,0)},rotate=\a]
+      \leafshape{(0,-0.95)}{0}{0.82}{leaf}
+    \end{scope}
+    \node[font=\sffamily\small\bfseries,text=leafdark] at (\x,-1.55) {\a°};}
+  \draw[-{Stealth},teal,line width=1pt] (10.8,0.6) arc (90:-200:0.55);
+  \node[font=\sffamily\scriptsize,text=teal,align=center] at (11.85,-0.9) {invariance\\à la rotation};
+\end{tikzpicture}
+\caption{Les quatre orientations présentes pour chaque image de la base à 32 classes.}
+\label{fig:rotations}
+\end{figure}
+
+Cette organisation a deux intérêts :
+\begin{itemize}
+  \item \textbf{augmenter artificiellement la taille de la base}, en multipliant le nombre
+        d'exemples disponibles pour chaque classe ;
+  \item \textbf{rendre le modèle invariant à la rotation}, puisqu'une feuille photographiée
+        dans une autre orientation reste de la même espèce.
+\end{itemize}
+
+\subsection{Chaîne de traitement sous Python}
+
+L'objectif est d'importer les images puis de les convertir en tableaux \kw{numpy} afin de
+réutiliser la même structure de code que dans le TD. La figure~\ref{fig:pipeline}
+présente l'ensemble de la chaîne de préparation.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=#1,fill=#1!10,line width=.9pt,rounded corners=4pt,
+      minimum width=2.25cm,minimum height=1.25cm,align=center,font=\sffamily\scriptsize,text=slate},
+  lab/.style={font=\ttfamily\tiny,text=#1!80!black,align=center},
+  arr/.style={-{Stealth[length=6pt]},line width=1pt,color=slate!60}]
+  \node[box=leafdark] (s0) {\textbf{Dossiers}\\d'images};
+  \node[box=leaf,right=0.42cm of s0] (s1) {\textbf{Import}\\Keras};
+  \node[box=leafmid,right=0.42cm of s1] (s2) {\textbf{Unbatch}};
+  \node[box=teal,right=0.42cm of s2] (s3) {\textbf{Découpage}\\70 / 20 / 10};
+  \node[box=plum,right=0.42cm of s3] (s4) {\textbf{Tenseurs}\\$\to$ NumPy};
+  \node[box=amber,right=0.42cm of s4] (s5) {\textbf{Normalisation}\\+ one-hot};
+  \foreach \a/\b in {s0/s1,s1/s2,s2/s3,s3/s4,s4/s5} \draw[arr] (\a)--(\b);
+  \node[lab=leaf,below=3pt of s1] {image\_dataset\_\\from\_directory};
+  \node[lab=leafmid,below=3pt of s2] {lots de 32\\$\to$ images seules};
+  \node[lab=teal,below=3pt of s3] {split\_dataset};
+  \node[lab=plum,below=3pt of s4] {d2n()};
+  \node[lab=amber,below=3pt of s5] {/255 ;\\to\_categorical};
+  \node[lab=leafdark,below=3pt of s0] {1 dossier\\= 1 classe};
+\end{tikzpicture}
+\caption{Chaîne de préparation des données, de l'arborescence de fichiers aux tableaux prêts pour l'entraînement.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsubsection*{Étape 1 — Importation des images}
+
+\begin{pycode}{Importation de la base}
+dataset = keras.utils.image_dataset_from_directory(
+    directory,
+    image_size=(175, 175)
+)
+\end{pycode}
+
+Cette commande lit toute l'arborescence et \textbf{convertit automatiquement les noms de
+dossiers en étiquettes entières}. Par défaut, les images sont regroupées par lots
+(\kw{batch\_size = 32}) : pour la base à 4 classes, on obtient 19 lots de 32 images
+et un dernier lot de 12 images.
+
+\subsubsection*{Étape 2 — Découpage entraînement / validation / test}
+
+Pour pouvoir découper la base image par image, il faut d'abord défaire les lots avec
+\kw{unbatch()}. La base est ensuite coupée en deux temps : 70\,\% pour l'entraînement,
+puis les 30\,\% restants sont partagés en 66\,\% / 34\,\%, ce qui donne environ
+20\,\% pour la validation et 10\,\% pour le test.
+
+\begin{pycode}{Découpage de la base}
+dataset = dataset.unbatch()
+
+train_ds, val_test_ds = keras.utils.split_dataset(dataset, left_size=0.7)
+val_ds, test_ds       = keras.utils.split_dataset(val_test_ds, left_size=0.66)
+\end{pycode}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.118cm]
+  \foreach \y/\name/\tr/\va/\te in {0/4 classes/434/123/63, -1.25/32 classes/3\,468/981/506}{%
+    \node[anchor=east,font=\sffamily\small\bfseries,text=slate] at (-1,\y) {\name};
+    \fill[leaf]  (0,\y-0.38) rectangle (70,\y+0.38);
+    \fill[teal]  (70,\y-0.38) rectangle (90,\y+0.38);
+    \fill[amber] (90,\y-0.38) rectangle (100,\y+0.38);
+    \node[text=white,font=\sffamily\footnotesize] at (35,\y) {\textbf{Entraînement 70\,\%} · ≈\,\tr\ images};
+    \node[text=white,font=\sffamily\footnotesize,align=center] at (80,\y) {\textbf{Val. 20\,\%}};
+    \node[text=white,font=\sffamily\footnotesize] at (95,\y) {\textbf{Test}};
+    \node[anchor=west,font=\sffamily\scriptsize,text=slate,align=left] at (101,\y) {val. ≈\,\va\\test ≈\,\te};}
+\end{tikzpicture}
+\caption{Répartition des images entre les trois ensembles (effectifs approximatifs).}
+\label{fig:split}
+\end{figure}
+
+Chacun des trois ensembles a un rôle bien précis :
+
+\begin{table}[H]
+\centering\sffamily\small
+\begin{tabularx}{0.92\textwidth}{>{\bfseries}l c X}
+\rowcolor{leafdark}\color{white}Ensemble & \color{white}\bfseries Part & \hd{Rôle} \\
+\color{leaf}Entraînement & 70\,\% & Apprendre les paramètres (poids et biais) du réseau. \\
+\rowcolor{mint}\color{teal}Validation & 20\,\% & Ajuster les hyperparamètres et surveiller le surapprentissage pendant l'entraînement. \\
+\color{amber!80!black}Test & 10\,\% & Mesurer la performance finale sur des images jamais vues, sans aucun ajustement. \\
+\end{tabularx}
+\caption{Rôle des trois ensembles de données.}
+\label{tab:roles}
+\end{table}
+
+\subsubsection*{Étape 3 — Conversion des tenseurs en tableaux NumPy}
+
+Les images et étiquettes importées ne sont pas des tableaux \kw{numpy} mais des tenseurs
+TensorFlow (\kw{EagerTensor}). La fonction \kw{d2n} parcourt un ensemble de données,
+convertit chaque image et chaque étiquette en tableau, ajoute une dimension pour pouvoir
+les empiler, puis renvoie l'ensemble des images et l'ensemble des étiquettes regroupés.
+
+\begin{pycode}{Fonction de conversion d2n (dataset → numpy)}
+def d2n(ds):
+    x = []
+    l = []
+    for image, label in ds:
+        im = np.expand_dims(image.numpy(), axis=0)
+        la = np.expand_dims(label.numpy(), axis=0)
+        x.append(im)
+        l.append(la)
+    return np.concatenate(x), np.concatenate(l)
+
+x_train, y_train = d2n(train_ds)
+x_val,   y_val   = d2n(val_ds)
+x_test,  y_test  = d2n(test_ds)
+\end{pycode}
+
+\subsubsection*{Étape 4 — Normalisation et encodage des étiquettes}
+
+Les valeurs des pixels, comprises entre 0 et 255, sont ramenées entre 0 et 1 afin de
+\textbf{stabiliser l'apprentissage et accélérer la convergence}. Les étiquettes entières sont
+ensuite converties en vecteurs binaires (\emph{one-hot encoding}) avec \kw{to\_categorical} :
+pour $K$ classes, l'étiquette $k$ devient un vecteur de longueur $K$ contenant un seul 1
+en position $k$.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[font=\sffamily\small,text=slate] at (0,0) {étiquette \textbf{2}};
+  \draw[-{Stealth},line width=1pt,leaf] (1.15,0) -- (2.3,0) node[midway,above,font=\ttfamily\tiny,text=leaf]{to\_categorical};
+  \foreach \i/\v in {0/0,1/0,2/1,3/0}{%
+    \ifnum\v=1 \def\cc{leaf}\def\tc{white}\else\def\cc{mint}\def\tc{slate}\fi
+    \fill[\cc,draw=leaf,line width=.6pt] (2.5+\i*0.62,-0.3) rectangle ++(0.56,0.6);
+    \node[font=\sffamily\small\bfseries,text=\tc] at (2.78+\i*0.62,0) {\v};
+    \node[font=\sffamily\tiny,text=slate!60] at (2.78+\i*0.62,-0.5) {\i};}
+  \node[anchor=west,font=\sffamily\scriptsize,text=slate] at (5.1,0) {(cas à 4 classes)};
+\end{tikzpicture}
+\end{center}
+
+\begin{pycode}{Normalisation et one-hot encoding}
+x_train = x_train.astype("float32") / 255
+x_val   = x_val.astype("float32") / 255
+x_test  = x_test.astype("float32") / 255
+
+y_train = keras.utils.to_categorical(y_train, num_classes=4)   # 32 pour la seconde base
+y_val   = keras.utils.to_categorical(y_val,   num_classes=4)
+y_test  = keras.utils.to_categorical(y_test,  num_classes=4)
+\end{pycode}
+
+\begin{retenir}
+À l'issue de ces quatre étapes, les images sont des tableaux de forme
+$(N, 175, 175, 3)$ à valeurs dans $[0,1]$ et les étiquettes des tableaux de forme $(N, K)$ :
+les données sont prêtes pour l'entraînement.
+\end{retenir}
+
+%==============================================================================
+\section{Rappels sur les réseaux de neurones convolutifs}
+%==============================================================================
+
+Un CNN enchaîne deux grandes parties : une partie \textbf{d'extraction de caractéristiques}
+(convolutions et sous-échantillonnage), puis une partie \textbf{de classification}
+(couches entièrement connectées). La figure~\ref{fig:convpool} illustre les deux opérations
+élémentaires de la première partie.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.5cm,y=0.5cm]
+  % --- Convolution
+  \node[font=\sffamily\small\bfseries,text=convc] at (3.5,6.2) {Convolution (filtre 2×2)};
+  \foreach \i in {0,...,4}{\foreach \j in {0,...,4}{%
+     \fill[mint,draw=leaflight] (\i,\j) rectangle ++(1,1);}}
+  \fill[convc!35,draw=convc,line width=1pt] (0,3) rectangle (2,5);
+  \foreach \i/\j/\v in {0/4/1,1/4/0,0/3/2,1/3/1, 2/4/3,3/4/1,4/4/0, 2/3/0,3/3/2,4/3/1,
+                        0/2/1,1/2/3,2/2/1,3/2/0,4/2/2, 0/1/0,1/1/1,2/1/2,3/1/1,4/1/0,
+                        0/0/2,1/0/0,2/0/1,3/0/3,4/0/1}
+     \node[font=\sffamily\scriptsize,text=slate] at (\i+.5,\j+.5) {\v};
+  \node[font=\sffamily\scriptsize,text=slate!70] at (2.5,-0.7) {entrée 5×5};
+  % filtre
+  \foreach \i/\j/\v in {0/1/1,1/1/0,0/0/0,1/0/1}{%
+     \fill[convc!20,draw=convc] (6.5+\i,2+\j) rectangle ++(1,1);
+     \node[font=\sffamily\scriptsize\bfseries,text=convc] at (7+\i,2.5+\j) {\v};}
+  \node[font=\sffamily\scriptsize,text=slate!70] at (7.5,1.3) {filtre};
+  \node[font=\sffamily\large,text=slate] at (5.75,2.5) {$\ast$};
+  \draw[-{Stealth},line width=1pt,slate!60] (9,2.5) -- (10.3,2.5);
+  % sortie
+  \foreach \i in {0,...,3}{\foreach \j in {0,...,3}{%
+     \fill[white,draw=convc!50] (10.7+\i,0.5+\j) rectangle ++(1,1);}}
+  \fill[convc!35,draw=convc,line width=1pt] (10.7,3.5) rectangle ++(1,1);
+  \node[font=\sffamily\scriptsize\bfseries,text=convc] at (11.2,4) {2};
+  \node[font=\sffamily\scriptsize,text=slate!70] at (12.7,-0.2) {sortie 4×4};
+  \draw[convc,dashed] (2,5) -- (10.7,4.5);
+  % --- Max pooling
+  \begin{scope}[shift={(17.5,0.5)}]
+  \node[font=\sffamily\small\bfseries,text=poolc!80!black] at (3.6,5.7) {Max-pooling 2×2};
+  \foreach \i/\j/\v/\c in {0/3/1/poolc!40,1/3/3/poolc!40,0/2/2/poolc!40,1/2/4/poolc!40,
+                           2/3/0/teal!25,3/3/1/teal!25,2/2/5/teal!25,3/2/2/teal!25,
+                           0/1/3/leaflight,1/1/1/leaflight,0/0/0/leaflight,1/0/2/leaflight,
+                           2/1/1/coral!25,3/1/0/coral!25,2/0/2/coral!25,3/0/6/coral!25}{%
+     \fill[\c,draw=white,line width=.8pt] (\i,\j) rectangle ++(1,1);
+     \node[font=\sffamily\scriptsize,text=slate] at (\i+.5,\j+.5) {\v};}
+  \draw[-{Stealth},line width=1pt,slate!60] (4.4,2) -- (5.7,2);
+  \foreach \i/\j/\v/\c in {0/1/4/poolc!70,1/1/5/teal!55,0/0/3/leafmid!60,1/0/6/coral!60}{%
+     \fill[\c,draw=white,line width=.8pt] (6.1+\i,1+\j) rectangle ++(1,1);
+     \node[font=\sffamily\scriptsize\bfseries,text=white] at (6.6+\i,1.5+\j) {\v};}
+  \node[font=\sffamily\scriptsize,text=slate!70,align=center] at (7.1,0.2) {taille ÷ 2};
+  \end{scope}
+\end{tikzpicture}
+\caption{Les deux opérations de base de la partie convolutive : le filtre glisse sur l'image
+et produit une carte de caractéristiques (gauche) ; le max-pooling ne garde que la valeur
+maximale de chaque fenêtre et divise la taille par deux (droite).}
+\label{fig:convpool}
+\end{figure}
+
+\begin{table}[H]
+\centering\sffamily\small
+\begin{tabularx}{\textwidth}{>{\bfseries\color{leafdark}}l X}
+\rowcolor{leafdark}\color{white}Couche & \hd{Rôle dans le réseau} \\
+\kw{Conv2D} & Applique des filtres appris sur l'image pour détecter des motifs locaux (bords, nervures, textures). Le nombre de filtres fixe le nombre de cartes produites. \\
+\rowcolor{mint}\kw{ReLU} & Fonction d'activation $\max(0,x)$ : introduit la non-linéarité et accélère l'apprentissage. \\
+\kw{MaxPooling2D} & Réduit la taille spatiale (÷ 2) : moins de calculs et une légère robustesse aux petits décalages. \\
+\rowcolor{mint}\kw{Flatten} & Transforme les cartes 3D en un vecteur 1D pour la partie classification. \\
+\kw{Dense} & Couche entièrement connectée qui combine les caractéristiques extraites. \\
+\rowcolor{mint}\kw{Dropout} & Désactive aléatoirement une fraction des neurones pendant l'entraînement pour limiter le surapprentissage. \\
+\kw{Softmax} & Transforme la sortie en probabilités d'appartenance à chacune des $K$ classes. \\
+\end{tabularx}
+\caption{Rôle des différentes couches utilisées.}
+\label{tab:couches}
+\end{table}
+
+\paragraph{Quelques relations utiles.}
+Pour une couche de convolution de filtre $k\times k$, avec un pas $s$ et un remplissage $p$,
+la taille de sortie et le nombre de paramètres valent :
+\[
+  n_{\text{sortie}} = \left\lfloor \frac{n_{\text{entrée}} + 2p - k}{s} \right\rfloor + 1,
+  \qquad
+  N_{\text{param}}^{\text{conv}} = (k \cdot k \cdot C_{\text{entrée}} + 1)\, C_{\text{sortie}} .
+\]
+En mode \kw{valid} ($p=0$) la taille diminue de $k-1$ ; en mode \kw{same} elle est conservée.
+Pour une couche dense : $N_{\text{param}}^{\text{dense}} = (n_{\text{entrée}} + 1)\, n_{\text{sortie}}$.
+
+\paragraph{Fonction de coût et optimisation.}
+Tous les modèles sont compilés avec l'optimiseur \textbf{Adam} et la fonction de coût
+d'\textbf{entropie croisée catégorielle}, adaptée à la classification multi-classes avec une
+sortie softmax :
+\[
+  \hat{y}_c = \frac{e^{z_c}}{\sum_{j=1}^{K} e^{z_j}},
+  \qquad
+  \mathcal{L} = - \sum_{c=1}^{K} y_c \,\log \hat{y}_c .
+\]
+
+\paragraph{Indicateurs suivis.}
+Quatre indicateurs sont observés pendant l'entraînement, puis la précision et la perte
+sont mesurées sur le jeu de test :
+
+\begin{table}[H]
+\centering\sffamily\small
+\begin{tabular}{>{\ttfamily\color{teal}}l l l}
+\rowcolor{leafdark}\color{white}\normalfont\sffamily\bfseries Indicateur & \color{white}\bfseries Signification & \color{white}\bfseries Données \\
+accuracy     & proportion de bonnes prédictions & entraînement \\
+\rowcolor{mint}loss & erreur (entropie croisée) du modèle & entraînement \\
+val\_accuracy & proportion de bonnes prédictions & validation \\
+\rowcolor{mint}val\_loss & erreur du modèle & validation \\
+\end{tabular}
+\caption{Indicateurs de performance observés au cours de l'entraînement.}
+\label{tab:indicateurs}
+\end{table}
+
+\begin{retenir}[Lire les courbes]
+Si \kw{accuracy} continue de monter alors que \kw{val\_accuracy} plafonne (ou que \kw{val\_loss}
+remonte), le modèle \textbf{apprend par cœur} les images d'entraînement au lieu de
+généraliser : c'est le \textbf{surapprentissage}. L'écart entre les courbes d'entraînement et
+de validation est donc le principal outil de diagnostic utilisé dans la suite.
+\end{retenir}
+
+%==============================================================================
+\section{Modèle sur 4 classes}
+%==============================================================================
+
+\subsection{Architecture}
+
+On commence par l'architecture la plus simple possible : \textbf{une convolution, un
+pooling, un aplatissement et une couche de sortie}. Si la précision obtenue est trop
+faible, des couches seront ajoutées.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,text=slate]
+  \inputimg{0}
+  \node[align=center] at (1.3,1.55) {\textbf{Entrée}};
+  \node at (1.15,-2.05) {175×175×3};
+  % conv + pool
+  \fmap{3.5}{3.25}{0.32}{convc}
+  \fmap{4.6}{2.33}{0.32}{poolc}
+  \node[align=center] at (4.6,2.45) {\textbf{Conv2D 20}\\+ MaxPool};
+  \node at (3.9,-2.05) {174×174×20};
+  \node at (5.3,-1.55) {87×87×20};
+  % flatten
+  \fill[plum!60,rounded corners=2pt] (6.9,-1.6) rectangle ++(0.22,3.2);
+  \node[align=center] at (7.0,2.05) {\textbf{Flatten}};
+  \node at (7.0,-2.05) {151\,380};
+  % dense
+  \dvec{8.6}{1.6}{densec}{4}{0}
+  \node[align=center] at (8.8,1.35) {\textbf{Dense 4}};
+  \node at (8.8,-1.25) {softmax};
+  % sortie
+  \foreach \c/\y in {bitter orange/0.75,rose/0.25,sweet potato/-0.25,vieux garcon/-0.75}
+     \node[anchor=west,font=\sffamily\tiny,text=leafdark] at (9.4,\y) {\c};
+  \draw[-{Stealth},slate!60,line width=.9pt] (2.75,0) -- (3.4,0);
+  \draw[-{Stealth},slate!60,line width=.9pt] (5.65,0) -- (6.8,0);
+  \draw[-{Stealth},slate!60,line width=.9pt] (7.2,0) -- (8.5,0);
+\end{tikzpicture}
+\archlegend
+\caption{Architecture du CNN utilisé pour la base à 4 classes.}
+\label{fig:arch4}
+\end{figure}
+
+\begin{table}[H]
+\centering\sffamily\small
+\begin{tabular}{l c r}
+\rowcolor{leafdark}\color{white}\bfseries Couche & \color{white}\bfseries Sortie & \color{white}\bfseries Paramètres \\
+Conv2D (20 filtres 2×2, ReLU, \kw{valid}) & 174×174×20 & 260 \\
+\rowcolor{mint}MaxPooling2D (2×2) & 87×87×20 & 0 \\
+Flatten & 151\,380 & 0 \\
+\rowcolor{mint}Dense (4, softmax) & 4 & 605\,524 \\
+\specialrule{.8pt}{0pt}{0pt}
+\bfseries Total & & \bfseries 605\,784 \\
+\end{tabular}
+\caption{Détail des couches du modèle à 4 classes (entraînement : \kw{batch\_size = 32}, 20 époques).}
+\label{tab:param4}
+\end{table}
+
+\subsection{Résultats}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.78\textwidth]{figures/c4_train.png}
+\caption{Données d'entraînement : précision (gauche) et perte (droite).}
+\end{subfigure}\\[4pt]
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.78\textwidth]{figures/c4_val.png}
+\caption{Données de validation : précision (gauche) et perte (droite).}
+\end{subfigure}
+\caption{Évolution des indicateurs au cours des 20 époques — modèle à 4 classes.}
+\label{fig:courbes4}
+\end{figure}
+
+La précision d'entraînement et de validation atteint des valeurs élevées \textbf{dès les
+premières époques} (vers la 4\textsuperscript{e}) puis se stabilise près de 100\,\%.
+La perte d'entraînement décroît de façon continue ; la perte de validation diminue
+globalement, avec une légère remontée autour de la 4\textsuperscript{e} époque avant de se
+stabiliser. Le modèle apprend donc efficacement et généralise correctement.
+
+\begin{table}[H]
+\centering\sffamily
+\begin{tabular}{c c c}
+\rowcolor{leafdark}\color{white}\bfseries Temps d'entraînement & \color{white}\bfseries Précision (test) & \color{white}\bfseries Perte (test) \\
+\SI{24,05}{\second} & \cellcolor{leaflight}\bfseries\color{leafdark}96,8\,\% & 0,037 \\
+\end{tabular}
+\caption{Performances du modèle à 4 classes sur le jeu de test.}
+\label{tab:res4}
+\end{table}
+
+\begin{analyse}
+Les performances sur le jeu de test sont excellentes compte tenu de la simplicité du réseau.
+Le léger écart entre l'entraînement ($\approx 100\,\%$) et le test (96,8\,\%) traduit un début
+de surapprentissage, qui reste limité. Le problème à 4 classes étant peu complexe, une
+architecture plus profonde n'apporterait pas d'amélioration significative et ne ferait
+qu'allonger le temps d'entraînement : ce modèle est donc conservé tel quel.
+\end{analyse}
+
+%==============================================================================
+\section{Modèles sur 32 classes}
+%==============================================================================
+
+La base à 32 classes contient environ huit fois plus d'images et huit fois plus de classes :
+le problème est nettement plus difficile et laisse supposer qu'une architecture plus profonde
+sera nécessaire. Pour mesurer l'apport de chaque modification, on part néanmoins de
+l'architecture simple précédente, puis on augmente progressivement sa complexité.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  card/.style={draw=#1,fill=#1!8,line width=.9pt,rounded corners=5pt,minimum width=4.3cm,
+     minimum height=2.3cm,align=left,text width=3.95cm,font=\sffamily\scriptsize,text=slate},
+  arr/.style={-{Stealth[length=7pt]},line width=1.2pt,color=slate!50}]
+  \node[card=coral] (a1) {{\small\bfseries\color{coral}Architecture 1}\\[2pt]
+     1 bloc Conv + Pool\\ Dense 32\\[2pt] \textbf{Test : 81,2\,\%}};
+  \node[card=amber,right=1.35cm of a1] (a2) {{\small\bfseries\color{amber!80!black}Architecture 2}\\[2pt]
+     3 blocs Conv + Pool (20→30→40)\\ Dense 32\\[2pt] \textbf{Test : 90,1\,\%}};
+  \node[card=leaf,right=1.35cm of a2] (a3) {{\small\bfseries\color{leaf}Architecture 3}\\[2pt]
+     4 blocs Conv + Pool (20→…→60)\\ Dense 128 + Dropout 0,42 + Dense 32\\[2pt] \textbf{Test : 91,5\,\%}};
+  \draw[arr] (a1) -- node[above,font=\sffamily\tiny,text=slate,align=center]{plus\\profond} (a2);
+  \draw[arr] (a2) -- node[above,font=\sffamily\tiny,text=slate,align=center]{régula-\\risation} (a3);
+\end{tikzpicture}
+\caption{Les trois architectures testées sur la base à 32 classes.}
+\label{fig:evolution}
+\end{figure}
+
+%--------------------------------------------------------------------------
+\subsection{Architecture 1 : réseau simple}
+
+On reprend exactement l'architecture du cas à 4 classes, seule la couche de sortie passe à
+32 neurones : Conv2D(20) → MaxPooling → Flatten → Dense(32).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,text=slate]
+  \inputimg{0}
+  \node[align=center] at (1.3,1.55) {\textbf{Entrée}};
+  \node at (1.15,-2.05) {175×175×3};
+  \fmap{3.5}{3.25}{0.32}{convc}
+  \fmap{4.6}{2.33}{0.32}{poolc}
+  \node[align=center] at (4.6,2.45) {\textbf{Conv2D 20}\\+ MaxPool};
+  \node at (4.6,-2.05) {87×87×20};
+  \fill[plum!60,rounded corners=2pt] (6.9,-1.6) rectangle ++(0.22,3.2);
+  \node[align=center] at (7.0,2.05) {\textbf{Flatten}};
+  \node at (7.0,-2.05) {151\,380};
+  \dvec{8.6}{2.6}{densec}{9}{0}
+  \node[align=center] at (8.8,1.75) {\textbf{Dense 32}};
+  \node at (8.8,-1.75) {softmax};
+  \draw[-{Stealth},slate!60,line width=.9pt] (2.75,0) -- (3.4,0);
+  \draw[-{Stealth},slate!60,line width=.9pt] (5.65,0) -- (6.8,0);
+  \draw[-{Stealth},slate!60,line width=.9pt] (7.2,0) -- (8.5,0);
+  \node[anchor=west,align=left,font=\sffamily\scriptsize,text=coral!80!black,draw=coral!50,
+        fill=coral!6,rounded corners=3pt,inner sep=5pt] at (9.9,0)
+     {\textbf{4\,844\,452 paramètres}\\ dont 99,99\,\% dans la\\ seule couche Dense};
+\end{tikzpicture}
+\archlegend
+\caption{Architecture 1 sur 32 classes.}
+\label{fig:arch1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.74\textwidth]{figures/a1_train.png}
+\caption{Données d'entraînement.}
+\end{subfigure}\\[4pt]
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.74\textwidth]{figures/a1_val.png}
+\caption{Données de validation.}
+\end{subfigure}
+\caption{Évolution des indicateurs — architecture 1.}
+\label{fig:courbes1}
+\end{figure}
+
+\begin{table}[H]
+\centering\sffamily
+\begin{tabular}{c c c}
+\rowcolor{leafdark}\color{white}\bfseries Temps d'entraînement & \color{white}\bfseries Précision (test) & \color{white}\bfseries Perte (test) \\
+\SI{222,41}{\second} & \cellcolor{coral!20}\bfseries\color{coral!80!black}81,2\,\% & 0,684 \\
+\end{tabular}
+\caption{Performances de l'architecture 1 sur le jeu de test.}
+\label{tab:res1}
+\end{table}
+
+\begin{analyse}
+Le modèle atteint une précision proche de 100\,\% sur l'entraînement, alors que la précision de
+validation est instable et plafonne autour de \textbf{80\,\%}. La précision de test (81,2\,\%)
+dépasse l'objectif de 75\,\% mais reste nettement inférieure à celle d'entraînement : c'est un
+\textbf{surapprentissage} marqué. Avec une seule couche convolutive, le réseau extrait des
+caractéristiques trop simples et la quasi-totalité de ses 4,8~millions de paramètres se trouve
+dans la couche dense, qui « mémorise » les images d'entraînement. Le temps d'entraînement
+augmente aussi fortement (×\,9 par rapport au cas à 4 classes), du fait du volume de données.
+\end{analyse}
+
+%--------------------------------------------------------------------------
+\subsection{Architecture 2 : réseau plus profond}
+
+Pour améliorer le modèle, deux principes sont appliqués :
+\begin{itemize}
+  \item \textbf{approfondir le réseau} en ajoutant des blocs convolution + max-pooling, afin
+        d'extraire des caractéristiques de plus en plus complexes ;
+  \item \textbf{augmenter progressivement le nombre de filtres} dans les couches profondes
+        (20 → 30 → 40), pour capturer des motifs plus riches à mesure que la résolution diminue.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\sffamily\scriptsize,text=slate]
+  \inputimg{0}
+  \node[align=center] at (1.3,1.55) {\textbf{Entrée}};
+  \node at (1.15,-2.05) {175×175×3};
+  % bloc 1
+  \fmap{3.4}{3.25}{0.32}{convc}
+  \fmap{4.45}{2.33}{0.32}{poolc}
+  \node[align=center] at (4.5,2.45) {\textbf{Conv 20}\\+ Pool};
+  \node at (4.5,-2.05) {87×87×20};
+  % bloc 2
+  \fmap{6.3}{2.33}{0.43}{convc}
+  \fmap{7.2}{1.64}{0.43}{poolc}
+  \node[align=center] at (7.15,2.45) {\textbf{Conv 30}\\+ Pool};
+  \node at (7.15,-2.05) {43×43×30};
+  % bloc 3
+  \fmap{8.8}{1.64}{0.54}{convc}
+  \fmap{9.7}{1.15}{0.54}{poolc}
+  \node[align=center] at (9.75,2.45) {\textbf{Conv 40}\\+ Pool};
+  \node at (9.75,-2.05) {21×21×40};
+  % flatten
+  \fill[plum!60,rounded corners=2pt] (11.3,-1.2) rectangle ++(0.22,2.4);
+  \node[align=center] at (11.4,2.45) {\textbf{Flatten}};
+  \node at (11.4,-2.05) {17\,640};
+  % dense 32
+  \dvec{12.6}{2.6}{densec}{9}{0}
+  \node[align=center] at (12.8,2.45) {\textbf{Dense 32}};
+  \node at (12.8,-2.05) {softmax};
+  \foreach \a/\b in {2.75/3.3,5.2/6.2,7.95/8.7,10.6/11.2,11.6/12.5}
+     \draw[-{Stealth},slate!60,line width=.9pt] (\a,0) -- (\b,0);
+\end{tikzpicture}
+\archlegend
+\caption{Architecture 2 : trois blocs convolutifs de 20, 30 puis 40 filtres.}
+\label{fig:arch2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.74\textwidth]{figures/a2_train.png}
+\caption{Données d'entraînement.}
+\end{subfigure}\\[4pt]
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.74\textwidth]{figures/a2_val.png}
+\caption{Données de validation.}
+\end{subfigure}
+\caption{Évolution des indicateurs — architecture 2.}
+\label{fig:courbes2}
+\end{figure}
+
+\begin{table}[H]
+\centering\sffamily
+\begin{tabular}{c c c}
+\rowcolor{leafdark}\color{white}\bfseries Temps d'entraînement & \color{white}\bfseries Précision (test) & \color{white}\bfseries Perte (test) \\
+\SI{294,93}{\second} & \cellcolor{amber!25}\bfseries\color{amber!60!black}90,1\,\% & 0,493 \\
+\end{tabular}
+\caption{Performances de l'architecture 2 sur le jeu de test.}
+\label{tab:res2}
+\end{table}
+
+\begin{analyse}
+L'ajout de couches convolutives améliore nettement le modèle : la précision de validation atteint
+environ 89\,\% et la précision de test \textbf{90,1\,\%} (+\,8,9 points). Fait remarquable, ce
+réseau plus profond compte \textbf{8,5 fois moins de paramètres} que l'architecture 1
+(572\,042 contre 4\,844\,452), car les poolings successifs réduisent fortement la taille du
+vecteur aplati. Un écart subsiste toutefois entre l'entraînement (100\,\%) et la validation, et
+la précision de validation plafonne : le réseau surapprend encore et atteint les limites de sa
+capacité de généralisation.
+\end{analyse}
+
+%--------------------------------------------------------------------------
+\subsection{Architecture 3 : réseau profond régularisé (modèle final)}
+
+Pour gagner encore en précision et réduire le surapprentissage, trois ajustements sont apportés :
+\begin{itemize}
+  \item un \textbf{quatrième bloc convolutif} — Conv2D(60) suivi d'un MaxPooling 2×2 — juste avant
+        l'aplatissement ;
+  \item une couche \textbf{Dense(128)} suivie d'un \textbf{Dropout(0,42)} : à chaque itération,
+        42\,\% des neurones de cette couche sont désactivés au hasard, ce qui empêche le réseau de
+        trop dépendre de certaines connexions ;
+  \item une \textbf{réduction du \kw{batch\_size} à 16}, pour des mises à jour des poids plus fréquentes.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\sffamily\scriptsize,text=slate]
+  \inputimg{0}
+  \node[align=center] at (1.3,1.55) {\textbf{Entrée}};
+  \node at (1.15,-2.05) {175×175×3};
+  \fmap{3.4}{3.25}{0.32}{convc}   \fmap{4.45}{2.33}{0.32}{poolc}
+  \node[align=center] at (4.5,2.45) {\textbf{Conv 20}\\+ Pool};   \node at (4.5,-2.05) {87×87×20};
+  \fmap{6.3}{2.33}{0.43}{convc}   \fmap{7.2}{1.64}{0.43}{poolc}
+  \node[align=center] at (7.15,2.45) {\textbf{Conv 30}\\+ Pool};  \node at (7.15,-2.05) {43×43×30};
+  \fmap{8.8}{1.64}{0.54}{convc}   \fmap{9.7}{1.15}{0.54}{poolc}
+  \node[align=center] at (9.75,2.45) {\textbf{Conv 40}\\+ Pool};  \node at (9.75,-2.05) {21×21×40};
+  \fmap{11.25}{1.15}{0.76}{convc} \fmap{12.25}{0.79}{0.76}{poolc}
+  \node[align=center] at (12.35,2.45) {\textbf{Conv 60}\\+ Pool}; \node at (12.35,-2.05) {10×10×60};
+  \fill[plum!60,rounded corners=2pt] (13.85,-1.0) rectangle ++(0.22,2.0);
+  \node[align=center] at (13.95,2.45) {\textbf{Flatten}};          \node at (13.95,-2.05) {6\,000};
+  \dvec{15.2}{3.2}{densec}{12}{0}
+  \node[align=center] at (15.4,2.45) {\textbf{Dense}\\\textbf{128}}; \node at (15.4,-2.05) {ReLU};
+  \dvec{16.85}{3.2}{dropc}{12}{1}
+  \node[align=center] at (17.05,2.45) {\textbf{Dropout}};          \node at (17.05,-2.05) {$p = 0{,}42$};
+  \dvec{18.5}{2.6}{densec}{9}{0}
+  \node[align=center] at (18.7,2.45) {\textbf{Dense}\\\textbf{32}};  \node at (18.7,-2.05) {softmax};
+  \foreach \a/\b in {2.75/3.3,5.2/6.2,7.95/8.7,10.6/11.15,13.5/13.75,14.15/15.1,15.7/16.75,17.35/18.4}
+     \draw[-{Stealth},slate!60,line width=.9pt] (\a,0) -- (\b,0);
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},leaf,line width=.9pt] (3.3,-2.45) -- (13.4,-2.45)
+     node[midway,below=7pt,font=\sffamily\scriptsize\bfseries,text=leaf]{Extraction de caractéristiques};
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},teal,line width=.9pt] (13.8,-2.45) -- (19.0,-2.45)
+     node[midway,below=7pt,font=\sffamily\scriptsize\bfseries,text=teal]{Classification};
+\end{tikzpicture}}
+\archlegend
+\caption{Architecture 3 (modèle final) : quatre blocs convolutifs et une tête de classification régularisée.}
+\label{fig:arch3}
+\end{figure}
+
+\begin{table}[H]
+\centering\sffamily\small
+\begin{tabular}{l c r}
+\rowcolor{leafdark}\color{white}\bfseries Couche & \color{white}\bfseries Sortie & \color{white}\bfseries Paramètres \\
+Conv2D (20, 2×2, ReLU, \kw{valid}) + MaxPool & 87×87×20 & 260 \\
+\rowcolor{mint}Conv2D (30, 2×2, ReLU, \kw{same}) + MaxPool & 43×43×30 & 2\,430 \\
+Conv2D (40, 2×2, ReLU, \kw{same}) + MaxPool & 21×21×40 & 4\,840 \\
+\rowcolor{mint}Conv2D (60, 2×2, ReLU, \kw{same}) + MaxPool & 10×10×60 & 9\,660 \\
+Flatten & 6\,000 & 0 \\
+\rowcolor{mint}Dense (128, ReLU) & 128 & 768\,128 \\
+Dropout (0,42) & 128 & 0 \\
+\rowcolor{mint}Dense (32, softmax) & 32 & 4\,128 \\
+\specialrule{.8pt}{0pt}{0pt}
+\bfseries Total & & \bfseries 789\,446 \\
+\end{tabular}
+\caption{Détail des couches du modèle final (entraînement : \kw{batch\_size = 16}, 20 époques, Adam).}
+\label{tab:param3}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.74\textwidth]{figures/a3_train.png}
+\caption{Données d'entraînement.}
+\end{subfigure}\\[4pt]
+\begin{subfigure}{\textwidth}\centering
+\includegraphics[width=0.74\textwidth]{figures/a3_val.png}
+\caption{Données de validation.}
+\end{subfigure}
+\caption{Évolution des indicateurs — architecture 3.}
+\label{fig:courbes3}
+\end{figure}
+
+\begin{table}[H]
+\centering\sffamily
+\begin{tabular}{c c c}
+\rowcolor{leafdark}\color{white}\bfseries Temps d'entraînement & \color{white}\bfseries Précision (test) & \color{white}\bfseries Perte (test) \\
+\SI{313,67}{\second} & \cellcolor{leaflight}\bfseries\color{leafdark}91,5\,\% & 0,230 \\
+\end{tabular}
+\caption{Performances de l'architecture 3 sur le jeu de test.}
+\label{tab:res3}
+\end{table}
+
+\begin{analyse}
+C'est l'architecture la plus performante : environ \textbf{91\,\%} de précision en validation et
+\textbf{91,5\,\%} sur le jeu de test. Surtout, l'écart entre l'entraînement et la validation
+n'est plus que d'environ \textbf{1 point} et les courbes de perte sont stables : le dropout a
+joué son rôle. La perte de test est divisée par plus de deux par rapport à l'architecture 2
+(0,230 contre 0,493), ce qui signifie que le modèle n'est pas seulement plus souvent juste,
+mais aussi \emph{plus confiant} dans ses bonnes prédictions. Enfin, la proximité entre les
+résultats de validation et de test confirme la robustesse du modèle sur des données jamais vues.
+\end{analyse}
+
+%==============================================================================
+\section{Synthèse et comparaison des modèles}
+%==============================================================================
+
+Le tableau~\ref{tab:synthese} et la figure~\ref{fig:barres} rassemblent les résultats des
+quatre modèles entraînés.
+
+\begin{table}[H]
+\centering\sffamily\small
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{l c c r r c c}
+\rowcolor{leafdark}\color{white}\bfseries Modèle & \color{white}\bfseries Classes & \color{white}\bfseries Blocs conv. & \color{white}\bfseries Paramètres & \color{white}\bfseries Temps & \color{white}\bfseries Précision & \color{white}\bfseries Perte \\
+CNN simple      & 4  & 1 & 605\,784   & \SI{24,05}{\second}  & 96,8\,\% & 0,037 \\
+\rowcolor{mint}Architecture 1 & 32 & 1 & 4\,844\,452 & \SI{222,41}{\second} & 81,2\,\% & 0,684 \\
+Architecture 2  & 32 & 3 & 572\,042   & \SI{294,93}{\second} & 90,1\,\% & 0,493 \\
+\rowcolor{leaflight}\bfseries Architecture 3 & \bfseries 32 & \bfseries 4 & \bfseries 789\,446 & \bfseries\SI{313,67}{\second} & \bfseries 91,5\,\% & \bfseries 0,230 \\
+\end{tabular}
+\caption{Synthèse des résultats obtenus sur les jeux de test.}
+\label{tab:synthese}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  name=acc, width=8.2cm, height=6cm,
+  ybar, bar width=20pt, ymin=0, ymax=122,
+  ytick={0,25,50,75,100},
+  legend style={font=\sffamily\tiny,draw=none,fill=white,at={(0.98,0.98)},anchor=north east},
+  symbolic x coords={4 cl.,Archi 1,Archi 2,Archi 3}, xtick={4 cl.,Archi 1,Archi 2,Archi 3},
+  x tick label style={font=\sffamily\scriptsize,text=slate},
+  y tick label style={font=\sffamily\scriptsize,text=slate!70},
+  ylabel={\sffamily\scriptsize Précision sur le test (\%)},
+  axis line style={slate!40}, tick style={draw=none},
+  ymajorgrids, grid style={dashed,leaflight},
+  nodes near coords, nodes near coords style={font=\sffamily\scriptsize\bfseries,text=slate},
+  enlarge x limits=0.18, title={\sffamily\small\bfseries\color{leafdark}Précision},
+  every axis plot/.append style={bar shift=0pt,draw=none}]
+  \addplot[fill=leafmid,forget plot] coordinates {(4 cl.,96.8)};
+  \addplot[fill=coral,forget plot]   coordinates {(Archi 1,81.2)};
+  \addplot[fill=amber,forget plot]   coordinates {(Archi 2,90.1)};
+  \addplot[fill=leaf,forget plot]    coordinates {(Archi 3,91.5)};
+  \addlegendimage{legend image code/.code={\draw[dashed,coral,line width=1.1pt] (0cm,0cm) -- (0.5cm,0cm);}}
+  \addlegendentry{objectif 75\,\%}
+  \draw[dashed,coral,line width=1.1pt] ({rel axis cs:0,0}|-{axis cs:Archi 1,75}) -- ({rel axis cs:1,0}|-{axis cs:Archi 1,75})
+;
+\end{axis}
+\begin{axis}[
+  at={(acc.east)}, anchor=west, xshift=1.2cm, width=8.2cm, height=6cm,
+  ybar, bar width=20pt, ymin=0, ymax=370,
+  symbolic x coords={4 cl.,Archi 1,Archi 2,Archi 3}, xtick={4 cl.,Archi 1,Archi 2,Archi 3},
+  x tick label style={font=\sffamily\scriptsize,text=slate},
+  y tick label style={font=\sffamily\scriptsize,text=slate!70},
+  ylabel={\sffamily\scriptsize Temps d'entraînement (s)},
+  axis line style={slate!40}, tick style={draw=none},
+  ymajorgrids, grid style={dashed,leaflight},
+  nodes near coords, nodes near coords style={font=\sffamily\scriptsize\bfseries,text=slate,
+     /pgf/number format/.cd,fixed,precision=0},
+  enlarge x limits=0.18, title={\sffamily\small\bfseries\color{leafdark}Temps d'entraînement},
+  every axis plot/.append style={bar shift=0pt,draw=none}]
+  \addplot[fill=leafmid!55] coordinates {(4 cl.,24.05)};
+  \addplot[fill=coral!55]   coordinates {(Archi 1,222.41)};
+  \addplot[fill=amber!55]   coordinates {(Archi 2,294.93)};
+  \addplot[fill=leaf!55]    coordinates {(Archi 3,313.67)};
+\end{axis}
+\end{tikzpicture}
+\caption{Précision sur le jeu de test (gauche) et temps d'entraînement (droite) des quatre modèles.}
+\label{fig:barres}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=8.4cm, height=6cm,
+  ybar, bar width=9pt, ymin=60, ymax=106,
+  symbolic x coords={Archi 1,Archi 2,Archi 3}, xtick={Archi 1,Archi 2,Archi 3},
+  x tick label style={font=\sffamily\scriptsize,text=slate},
+  y tick label style={font=\sffamily\scriptsize,text=slate!70},
+  ylabel={\sffamily\scriptsize Précision (\%)},
+  axis line style={slate!40}, tick style={draw=none},
+  ymajorgrids, grid style={dashed,leaflight},
+  legend style={font=\sffamily\tiny,draw=none,fill=none,at={(0.5,1.02)},anchor=south,legend columns=3},
+  legend image code/.code={\fill[#1] (0cm,-0.08cm) rectangle (0.25cm,0.12cm);},
+  enlarge x limits=0.25, title style={yshift=10pt},
+  title={\sffamily\small\bfseries\color{leafdark}Diagnostic du surapprentissage}]
+  \addplot[fill=leaf,draw=none]  coordinates {(Archi 1,99) (Archi 2,100) (Archi 3,92)};
+  \addplot[fill=teal,draw=none]  coordinates {(Archi 1,81) (Archi 2,89) (Archi 3,91)};
+  \addplot[fill=amber,draw=none] coordinates {(Archi 1,81.2) (Archi 2,90.1) (Archi 3,91.5)};
+  \legend{entraînement (≈),validation (≈),test}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[
+  width=7.6cm, height=6cm,
+  xmode=log, xmin=3e5, xmax=1e7, ymin=78, ymax=94,
+  xlabel={\sffamily\scriptsize Nombre de paramètres (échelle log)},
+  ylabel={\sffamily\scriptsize Précision test (\%)},
+  x tick label style={font=\sffamily\scriptsize,text=slate!70},
+  y tick label style={font=\sffamily\scriptsize,text=slate!70},
+  axis line style={slate!40}, tick style={slate!40},
+  grid=major, grid style={dashed,leaflight},
+  title={\sffamily\small\bfseries\color{leafdark}Taille vs précision (32 classes)}]
+  \addplot[only marks,mark=*,mark size=5pt,coral]  coordinates {(4844452,81.2)};
+  \addplot[only marks,mark=*,mark size=5pt,amber]  coordinates {(572042,90.1)};
+  \addplot[only marks,mark=*,mark size=5pt,leaf]   coordinates {(789446,91.5)};
+  \node[font=\sffamily\scriptsize\bfseries,text=coral,anchor=east] at (axis cs:4400000,81.2) {Archi 1};
+  \node[font=\sffamily\scriptsize\bfseries,text=amber!80!black,anchor=north] at (axis cs:572042,89.4) {Archi 2};
+  \node[font=\sffamily\scriptsize\bfseries,text=leaf,anchor=south] at (axis cs:789446,92.2) {Archi 3};
+  \draw[-{Stealth},slate!40,line width=.8pt,dashed] (axis cs:4500000,82) -- (axis cs:640000,89.6);
+\end{axis}
+\end{tikzpicture}
+\caption{Gauche : précisions d'entraînement et de validation en fin d'entraînement
+(valeurs lues sur les courbes) comparées à la précision de test. Droite : un réseau plus profond
+peut être à la fois plus petit et plus précis.}
+\label{fig:diag}
+\end{figure}
+
+\begin{retenir}[Enseignements]
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{La profondeur compte plus que la taille} : passer de 1 à 3 blocs convolutifs fait
+        gagner près de 9 points tout en divisant le nombre de paramètres par 8,5.
+  \item \textbf{La régularisation réduit l'écart train/validation} : avec le dropout,
+        l'écart passe d'environ 18 points (architecture 1) à environ 1 point (architecture 3).
+        La précision d'entraînement plus faible de l'architecture 3 est normale : elle est
+        mesurée avec le dropout actif.
+  \item \textbf{Le coût en temps reste modéré} : l'architecture finale ne demande que
+        6\,\% de temps de plus que l'architecture 2 pour un modèle nettement mieux régularisé.
+\end{itemize}
+\end{retenir}
+
+%==============================================================================
+\section{Limites et perspectives}
+%==============================================================================
+
+Les résultats obtenus dépassent largement l'objectif, mais plusieurs pistes permettraient
+d'aller plus loin et de consolider l'évaluation :
+
+\begin{tcolorbox}[enhanced,breakable,colback=white,colframe=leaflight,boxrule=.8pt,arc=3pt,
+   left=10pt,right=10pt,top=6pt,bottom=6pt]
+\sffamily\small
+\begin{itemize}[leftmargin=1.2em,itemsep=4pt]
+  \item \textbf{\color{leafdark}Matrice de confusion} — identifier les espèces les plus souvent confondues
+        et cibler les améliorations.
+  \item \textbf{\color{leafdark}Arrêt anticipé (\emph{early stopping})} — stopper l'entraînement quand
+        \kw{val\_loss} ne diminue plus et conserver le meilleur modèle.
+  \item \textbf{\color{leafdark}Augmentation de données à la volée} — zooms, translations, variations de
+        luminosité (couches \kw{RandomZoom}, \kw{RandomContrast}…) pour mieux généraliser.
+  \item \textbf{\color{leafdark}Découpage par feuille} — placer les quatre rotations d'une même feuille dans
+        le même ensemble, pour une évaluation encore plus stricte.
+  \item \textbf{\color{leafdark}Normalisation par lots} (\kw{BatchNormalization}) — stabiliser et accélérer
+        l'apprentissage des réseaux plus profonds.
+  \item \textbf{\color{leafdark}Apprentissage par transfert} — réutiliser un réseau pré-entraîné
+        (MobileNet, ResNet…) pour viser plus de 95\,\% sur 32 classes.
+  \item \textbf{\color{leafdark}Validation croisée} — mesurer la variabilité des résultats selon le
+        découpage des données.
+\end{itemize}
+\end{tcolorbox}
+
+%==============================================================================
+\section{Conclusion}
+%==============================================================================
+
+Dans ce projet, j'ai conçu et évalué plusieurs architectures de réseaux de neurones
+convolutifs pour classer des images de feuilles d'arbres.
+
+Pour la base à \textbf{4 classes}, une architecture minimale (une convolution, un pooling et une
+couche de sortie) s'est révélée suffisante : elle atteint \acc{96,8\,\%} de précision sur le
+jeu de test en 24 secondes d'entraînement. Un réseau plus profond n'aurait pas apporté
+d'amélioration significative pour un problème de cette complexité.
+
+Le passage à \textbf{32 classes} rend le problème nettement plus difficile, avec près de
+5\,000 images. L'architecture simple montre alors ses limites, à la fois en précision et en
+capacité de généralisation. En ajoutant progressivement des blocs convolutifs, en augmentant
+le nombre de filtres en profondeur et en introduisant une couche dense régularisée par dropout,
+le modèle final atteint \acc{91,5\,\%} de précision sur le jeu de test, bien au-delà de
+l'objectif de 75\,\%, avec un écart entre entraînement et validation d'environ 1 point
+seulement.
+
+Ce projet m'a permis de mettre en pratique toute la chaîne d'un problème de classification
+d'images : préparation et découpage des données, conception d'architectures, lecture des
+courbes d'apprentissage pour diagnostiquer le surapprentissage, et choix argumentés pour
+améliorer un modèle de façon itérative.
+
+\begin{center}
+\begin{tikzpicture}
+  \node[fill=leaf,text=white,rounded corners=6pt,inner xsep=16pt,inner ysep=10pt,
+        font=\sffamily,align=center,blur shadow={shadow blur steps=5,shadow xshift=1pt,shadow yshift=-1.5pt}]
+   {\small Modèle final — 4 blocs convolutifs · Dense 128 · Dropout 0,42\\[3pt]
+    {\boldsans\Large 91,5\,\% de précision sur 32 classes}};
+\end{tikzpicture}
+\end{center}
+
+%==============================================================================
+\newpage
+\appendix
+\section{Annexe — Code complet du modèle final}
+%==============================================================================
+
+\begin{pycode}{Code32Classes.py — définition, entraînement et évaluation du modèle final}
+model = keras.Sequential([
+    # Bloc 1
+    layers.Conv2D(20, kernel_size=(2, 2), strides=(1, 1), activation="relu",
+                  input_shape=(175, 175, 3), padding="valid"),
+    layers.MaxPooling2D(pool_size=(2, 2)),
+    # Bloc 2
+    layers.Conv2D(30, kernel_size=(2, 2), strides=(1, 1), activation="relu", padding="same"),
+    layers.MaxPooling2D(pool_size=(2, 2)),
+    # Bloc 3
+    layers.Conv2D(40, kernel_size=(2, 2), strides=(1, 1), activation="relu", padding="same"),
+    layers.MaxPooling2D(pool_size=(2, 2)),
+    # Bloc 4
+    layers.Conv2D(60, kernel_size=(2, 2), strides=(1, 1), activation="relu", padding="same"),
+    layers.MaxPooling2D(pool_size=(2, 2)),
+    # Classification
+    layers.Flatten(),
+    layers.Dense(128, activation="relu"),
+    layers.Dropout(0.42),
+    layers.Dense(32, activation="softmax"),     # 32 classes
+])
+
+model.compile(optimizer="adam",
+              loss="categorical_crossentropy",
+              metrics=["accuracy"])
+
+start = time.perf_counter()
+model.fit(x_train, y_train,
+          batch_size=16, epochs=20,
+          validation_data=(x_val, y_val))
+t = time.perf_counter() - start
+
+loss, accuracy = model.evaluate(x_test, y_test)
+print("Précision :", accuracy, "| Temps :", t)
+model.save("leaf_model.keras")
+\end{pycode}
+
+\subsection*{Organisation du dépôt}
+
+\begin{center}
+\begin{forest}
+  for tree={font=\ttfamily\small,grow'=0,folder,draw=none,
+     edge={leaf!70,line width=.8pt},s sep=1pt,inner sep=2.5pt,text=slate},
+  where level=0{font=\ttfamily\small\bfseries,text=leafdark}{}
+  [leaf-classification/
+    [README.md]
+    [requirements.txt]
+    [src/,text=leaf [Code4Classes.py] [Code32Classes.py]]
+    [report/,text=leaf [rapport.pdf] [rapport.tex]]
+    [data/,text=leaf [README.md]]
+  ]
+\end{forest}
+\end{center}
+
+Les bases d'images ne sont pas incluses dans le dépôt ; le fichier \kw{data/README.md} décrit
+l'arborescence attendue pour reproduire les expériences. Les dépendances sont
+\kw{tensorflow}, \kw{numpy} et \kw{matplotlib}.
+
+\end{document}
